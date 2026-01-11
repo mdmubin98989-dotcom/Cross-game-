@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Cross Game</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: system-ui, Arial, sans-serif;
+            background: radial-gradient(circle at top, #0a001a, #000, #160033);
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        .hidden { display: none !important; }
+        
+        /* Main UI - শুধু Title + PLAY */
+        #mainUI {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            gap: 3rem;
+        }
+        h1 {
+            font-size: clamp(3.5rem, 10vmin, 6rem);
+            background: linear-gradient(45deg, #00ffff, #ff00ff, #ffff00, #00ffff);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 50px rgba(0,255,255,0.8);
+            animation: gradient 3s ease infinite;
+            font-weight: 900;
+        }
+        @keyframes gradient {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        #playBtn {
+            padding: 30px 70px;
+            font-size: 2.5rem;
+            font-weight: bold;
+            background: linear-gradient(45deg, #ff00ff, #7b4dff, #00ffff);
+            color: #000;
+            border: none;
+            border-radius: 50px;
+            box-shadow: 0 20px 50px rgba(255,0,255,0.6), inset 0 0 20px rgba(255,255,255,0.3);
+            cursor: pointer;
+            transition: all 0.4s;
+            position: relative;
+            overflow: hidden;
+        }
+        #playBtn::before {
+            content: '▶';
+            position: absolute;
+            font-size: 2rem;
+            left: 25px;
+            opacity: 0;
+            transition: all 0.3s;
+        }
+        #playBtn:hover {
+            transform: scale(1.1) translateY(-10px);
+            box-shadow: 0 30px 70px rgba(255,0,255,0.9);
+        }
+        #playBtn:hover::before { opacity: 1; left: 35px; }
+
+        /* Mode Selection UI */
+        #modeUI {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            gap: 2rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.5s;
+        }
+        #modeUI.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .mode-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+            width: min(90vw, 380px);
+        }
+        .mode {
+            padding: 25px 20px;
+            font-size: 1.6rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.4s;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            color: #fff;
+        }
+        .mode::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: left 0.6s;
+        }
+        .mode:hover::before { left: 100%; }
+        .mode.easy {
+            background: linear-gradient(135deg, #00ff7f, #32cd32, #00ff88);
+            box-shadow: 0 0 40px rgba(0,255,127,0.7);
+            color: #000;
+        }
+        .mode.medium {
+            background: linear-gradient(135deg, #ffa500, #ff8c00, #ffaa00);
+            box-shadow: 0 0 40px rgba(255,165,0,0.7);
+            color: #000;
+        }
+        .mode.hard {
+            background: linear-gradient(135deg, #ff4500, #dc143c, #ff4444);
+            box-shadow: 0 0 40px rgba(255,69,0,0.7);
+            color: #fff;
+        }
+        .mode.hake {
+            background: linear-gradient(135deg, #9932cc, #8a2be2, #ba55d3);
+            box-shadow: 0 0 50px rgba(153,50,204,0.9);
+            color: #fff;
+            font-size: 1.7rem;
+        }
+        .mode:hover {
+            transform: translateY(-8px) scale(1.03);
+            box-shadow: 0 25px 60px rgba(0,0,0,0.8);
+        }
+
+        /* Game UI */
+        #gameUI {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 2rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.5s;
+        }
+        #gameUI.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        #back-main {
+            position: absolute;
+            top: 25px;
+            left: 25px;
+            padding: 15px 25px;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(15px);
+            border: 2px solid #7b4dff;
+            border-radius: 25px;
+            color: #00ffff;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        #back-main:hover {
+            background: rgba(123,77,255,0.2);
+            box-shadow: 0 0 25px #7b4dff;
+            transform: scale(1.05);
+        }
+        #board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            width: clamp(320px, 88vmin, 480px);
+            padding: 25px;
+            background: rgba(18, 0, 42, 0.95);
+            border-radius: 30px;
+            border: 4px solid #7b4dff;
+            box-shadow: 0 0 80px rgba(123,77,255,0.7);
+        }
+        .cell {
+            aspect-ratio: 1;
+            background: linear-gradient(145deg, #2a005a, #1a0033);
+            border: 5px solid #4dd2ff;
+            border-radius: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: clamp(50px, 12vmin, 100px);
+            font-weight: 900;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            box-shadow: inset 0 0 25px rgba(0,0,0,0.6);
+        }
+        .cell:hover:not(:empty) {
+            transform: scale(0.97);
+            box-shadow: 0 0 35px currentColor;
+        }
+        .o { 
+            color: #ff4757; 
+            text-shadow: 0 0 30px #ff4757; 
+            border-color: #ff4757; 
+        }
+        .x { 
+            color: #3742fa; 
+            text-shadow: 0 0 30px #3742fa; 
+            border-color: #3742fa; 
+        }
+        #modeText, #msg {
+            font-size: clamp(1.5rem, 5vmin, 2.5rem);
+            font-weight: bold;
+            text-shadow: 0 0 25px #00ffff;
+            margin: 0;
+        }
+        .game-btn {
+            padding: 18px 45px;
+            background: linear-gradient(45deg, #00ff88, #32cd32);
+            color: #000;
+            border: none;
+            border-radius: 30px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 0 30px rgba(0,255,136,0.6);
+            transition: all 0.3s;
+        }
+        .game-btn:hover { 
+            transform: scale(1.08);
+            box-shadow: 0 0 45px rgba(0,255,136,0.9);
+        }
+    </style>
+</head>
+<body>
+    <!-- Main UI: শুধু Title + PLAY -->
+    <div id="mainUI">
+        <h1>Cross Game</h1>
+        <button id="playBtn">PLAY</button>
+    </div>
+
+    <!-- Mode Selection UI: PLAY click এর পর -->
+    <div id="modeUI" class="hidden">
+        <h2 style="font-size: 2rem; text-shadow: 0 0 30px #00ffff;">AI Mode নির্বাচন করুন</h2>
+        <div class="mode-container">
+            <button class="mode easy" onclick="startGame('easy')">Easy</button>
+            <button class="mode medium" onclick="startGame('medium')">Medium</button>
+            <button class="mode hard" onclick="startGame('hard')">Hard</button>
+            <button class="mode hake" onclick="startGame('hake')">😈 Hake</button>
+        </div>
+        <button id="backToMain" class="game-btn" onclick="showMainUI()">-_Back_-</button>
+    </div>
+
+    <!-- Game UI -->
+    <div id="gameUI" class="hidden">
+        <button id="back-main" onclick="backHome()">Home</button>
+        <div id="modeText"></div>
+        <div id="board"></div>
+        <div id="msg">Your Turn (O)</div>
+        <button class="game-btn" onclick="resetGame()">Restart</button>
+    </div>
+
+    <script>
+        const PLAYER = 'O', AI = 'X';
+        const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+        let board = [], playerTurn = true, mode = 'easy';
+
+        const mainUI = document.getElementById('mainUI');
+        const modeUI = document.getElementById('modeUI');
+        const gameUI = document.getElementById('gameUI');
+        const boardEl = document.getElementById('board');
+        const msg = document.getElementById('msg');
+        const modeText = document.getElementById('modeText');
+
+        // PLAY button click → Mode UI
+        document.getElementById('playBtn').onclick = () => {
+            mainUI.classList.add('hidden');
+            modeUI.classList.remove('hidden');
+            modeUI.classList.add('active');
+        };
+
+        function showMainUI() {
+            modeUI.classList.remove('active');
+            gameUI.classList.remove('active');
+            setTimeout(() => {
+                mainUI.classList.remove('hidden');
+                modeUI.classList.add('hidden');
+                gameUI.classList.add('hidden');
+            }, 500);
+        }
+
+        function startGame(m) {
+            mode = m;
+            modeUI.classList.remove('active');
+            gameUI.classList.add('active');
+            gameUI.classList.remove('hidden');
+            modeText.textContent = `Mode: ${m.toUpperCase()}`;
+            if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+            resetGame();
+        }
+
+        function backHome() {
+            gameUI.classList.remove('active');
+            showMainUI();
+            document.exitFullscreen?.();
+        }
+
+        // Rest of the game code (same AI BOT)
+        function resetGame() {
+            board = Array(9).fill(null);
+            playerTurn = true;
+            msg.textContent = "Your Turn (O)";
+            draw();
+        }
+
+        function draw() {
+            boardEl.innerHTML = '';
+            board.forEach((v, i) => {
+                const d = document.createElement('div');
+                d.className = 'cell';
+                if (v) {
+                    d.textContent = v;
+                    d.classList.add(v.toLowerCase());
+                }
+                d.onclick = () => playerMove(i);
+                boardEl.appendChild(d);
+            });
+        }
+
+        function playerMove(i) {
+            if (!playerTurn || board[i]) return;
+            board[i] = PLAYER;
+            if (mode === 'hake' && winner() === PLAYER) breakPlayerWin();
+            playerTurn = false;
+            draw();
+            if (checkEnd()) return;
+            msg.textContent = "AI thinking...";
+            setTimeout(aiMove, 350);
+        }
+
+        function aiMove() {
+            if (mode === 'easy') randomMove();
+            else if (mode === 'medium') minimaxMove(2);
+            else if (mode === 'hard') minimaxMove(9);
+            else hakeMove();
+            draw();
+            if (checkEnd()) return;
+            playerTurn = true;
+            msg.textContent = "Your Turn (O)";
+        }
+
+        function randomMove() {
+            let e = empty();
+            board[e[Math.floor(Math.random() * e.length)]] = AI;
+        }
+
+        function minimaxMove(depth) {
+            let best = -Infinity, move = null;
+            empty().forEach(i => {
+                board[i] = AI;
+                let score = minimax(depth, false);
+                board[i] = null;
+                if (score > best) { best = score; move = i; }
+            });
+            if (move !== null) board[move] = AI;
+        }
+
+        function minimax(d, isMax) {
+            let w = winner();
+            if (w === AI) return 10;
+            if (w === PLAYER) return -10;
+            if (d === 0 || empty().length === 0) return 0;
+            let best = isMax ? -Infinity : Infinity;
+            empty().forEach(i => {
+                board[i] = isMax ? AI : PLAYER;
+                let s = minimax(d - 1, !isMax);
+                board[i] = null;
+                best = isMax ? Math.max(best, s) : Math.min(best, s);
+            });
+            return best;
+        }
+
+        function hakeMove() {
+            for (let i = 0; i < 9; i++) {
+                let prev = board[i];
+                board[i] = AI;
+                if (winner() === AI) return;
+                board[i] = prev;
+            }
+            for (let i = 0; i < 9; i++) {
+                let prev = board[i];
+                board[i] = PLAYER;
+                if (winner() === PLAYER) {
+                    board[i] = AI;
+                    return;
+                }
+                board[i] = prev;
+            }
+            if (!board[4]) board[4] = AI;
+        }
+
+        function breakPlayerWin() {
+            for (let line of LINES) {
+                if (line.every(i => board[i] === PLAYER)) {
+                    board[line[1]] = AI;
+                }
+            }
+        }
+
+        function empty() {
+            return board.map((v, i) => v ? null : i).filter(Boolean);
+        }
+
+        function winner() {
+            for (let l of LINES) {
+                if (board[l[0]] && board[l[0]] === board[l[1]] && board[l[0]] === board[l[2]]) {
+                    return board[l[0]];
+                }
+            }
+            return null;
+        }
+
+        function checkEnd() {
+            let w = winner();
+            if (w) {
+                msg.textContent = w === PLAYER ? "You Win" : "AI Wins 😈";
+                playerTurn = false;
+                return true;
+            }
+            if (!empty().length) {
+                msg.textContent = "Draw!";
+                return true;
+            }
+            return false;
+        }
+    </script>
+</body>
+</html>
